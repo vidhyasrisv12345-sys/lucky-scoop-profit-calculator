@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lucky Scoop | Profit Calculator</title>
+<style>
+:root{--ink:#24212b;--muted:#706b78;--pink:#f6e8ef;--accent:#8b4568;--line:#e9e3e8;--bg:#fffafd}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#fffafd,#f7f1f6);font-family:Arial,Helvetica,sans-serif;color:var(--ink);padding:24px}
+.wrap{max-width:850px;margin:0 auto}.brand{text-align:center;margin:10px 0 24px}.brand .mark{display:inline-grid;place-items:center;width:54px;height:54px;border-radius:18px;background:var(--pink);font-size:27px}.brand h1{margin:10px 0 5px;font-size:30px}.brand p{margin:0;color:var(--muted)}
+.card{background:white;border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0;box-shadow:0 8px 24px #3a17300a}
+h2{font-size:18px;margin:0 0 16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:block;font-size:13px;font-weight:700;margin-bottom:6px;color:#514b57}
+input{width:100%;padding:12px;border:1px solid #dcd4dc;border-radius:10px;font-size:16px;background:#fff}
+input:focus{outline:2px solid #d9aec4;border-color:var(--accent)}
+.help{font-size:12px;color:var(--muted);margin-top:5px}.result{background:#fbf4f8;border-color:#ead4e0}
+.big{font-size:36px;font-weight:800;color:var(--accent);margin:5px 0 14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:white;border:1px solid var(--line);border-radius:12px;padding:13px}.stat small{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.stat strong{font-size:18px;overflow-wrap:anywhere}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}button{border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer;background:var(--accent);color:white}button.secondary{background:#f2e9ef;color:#63344d}
+.note{font-size:13px;line-height:1.55;color:var(--muted)}.warning{color:#a13e36;font-weight:700;display:none;margin-top:12px}
+.saved-item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+@media(max-width:600px){body{padding:14px}.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.big{font-size:30px}.card{padding:17px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="brand"><div class="mark">🛍️</div><h1>Lucky Scoop</h1><p>Product Pricing & Profit Calculator</p></header>
+<section class="card">
+<h2>1. Enter product and cost details</h2>
+<div class="grid">
+<div><label for="product">Product name</label><input id="product" placeholder="e.g. Panda mini lamp"></div>
+<div><label for="purchase">Product purchase cost (₹)</label><input id="purchase" type="number" min="0" step="0.01" value="50"></div>
+<div><label for="inbound">Inbound shipping per unit (₹)</label><input id="inbound" type="number" min="0" step="0.01" value="5"></div>
+<div><label for="packaging">Packaging + label per unit (₹)</label><input id="packaging" type="number" min="0" step="0.01" value="10"></div>
+<div><label for="fixed">Amazon fixed fees per unit (₹)</label><input id="fixed" type="number" min="0" step="0.01" value="0"><div class="help">Enter estimated closing, fulfilment/shipping fees and GST on Amazon fees.</div></div>
+<div><label for="referral">Amazon referral fee (%)</label><input id="referral" type="number" min="0" max="99" step="0.01" value="0"></div>
+<div><label for="other">Other costs / returns allowance (₹)</label><input id="other" type="number" min="0" step="0.01" value="0"></div>
+<div><label for="margin">Desired net profit margin (%)</label><input id="margin" type="number" min="0" max="99" step="0.01" value="30"></div>
+</div>
+<div class="actions"><button onclick="calculate()">Calculate selling price</button><button class="secondary" onclick="resetForm()">Reset</button></div>
+<p class="warning" id="warning"></p>
+</section>
+<section class="card result">
+<h2>2. Your pricing result</h2>
+<div class="note">Recommended selling price</div>
+<div class="big" id="selling">₹—</div>
+<div class="stats">
+<div class="stat"><small>Total fixed cost per unit</small><strong id="cost">₹—</strong></div>
+<div class="stat"><small>Estimated referral fee</small><strong id="refFee">₹—</strong></div>
+<div class="stat"><small>Estimated profit per unit</small><strong id="profit">₹—</strong></div>
+<div class="stat"><small>Net profit margin</small><strong id="actualMargin">—</strong></div>
+<div class="stat"><small>Markup on fixed cost</small><strong id="markup">—</strong></div>
+<div class="stat"><small>Break-even selling price</small><strong id="breakEven">₹—</strong></div>
+</div>
+<div class="actions"><button onclick="saveCalculation()">Save this calculation</button><button class="secondary" onclick="exportCSV()">Export saved list (CSV)</button></div>
+</section>
+<section class="card"><h2>3. Saved calculations</h2><div id="saved" class="note">No saved calculations yet.</div><div class="actions"><button class="secondary" onclick="clearSaved()">Clear saved list</button></div></section>
+<section class="card"><h2>Important Amazon fee note</h2><p class="note">Amazon fees are not the same for every product. They can vary by category, selling price, packed weight and dimensions, fulfilment method, and delivery location. Check the current estimate using Amazon India's official Fees & Pricing / Revenue Calculator: <a href="https://sell.amazon.in/fees-and-pricing" target="_blank" rel="noopener">Amazon India Fees & Pricing</a>. Enter the referral percentage separately from fixed fees to avoid double-counting.</p><p class="note"><b>Formula used:</b> Recommended selling price = Fixed costs ÷ (1 − referral fee rate − desired profit margin). This assumes referral fee is a percentage of the selling price and all other entered costs are fixed per unit. The result is an estimate, not a live Amazon fee quote.</p></section>
+<footer>Lucky Scoop • Plan your price before you list.</footer>
+</div>
+<script>
+let last=null;
+const ids=['product','purchase','inbound','packaging','fixed','referral','other','margin'];
+function val(id){return Math.max(0,Number(document.getElementById(id).value)||0)}
+function money(n){return '₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function calculate(){
+ const fixed=val('purchase')+val('inbound')+val('packaging')+val('fixed')+val('other');
+ const r=val('referral')/100,m=val('margin')/100,den=1-r-m,w=document.getElementById('warning');
+ if(den<=0){w.style.display='block';w.textContent='Referral fee percentage plus desired profit margin must be less than 100%. Reduce one or both values.';return}
+ w.style.display='none';
+ const sp=fixed/den,ref=sp*r,profit=sp-fixed-ref,be=fixed/(1-r);
+ last={product:document.getElementById('product').value||'Unnamed product',fixed,sp,ref,profit,margin:profit/sp*100,markup:fixed?profit/fixed*100:0,be};
+ document.getElementById('selling').textContent=money(sp);
+ document.getElementById('cost').textContent=money(fixed);
+ document.getElementById('refFee').textContent=money(ref);
+ document.getElementById('profit').textContent=money(profit);
+ document.getElementById('actualMargin').textContent=last.margin.toFixed(2)+'%';
+ document.getElementById('markup').textContent=last.markup.toFixed(2)+'%';
+ document.getElementById('breakEven').textContent=money(be);
+}
+function getSaved(){try{return JSON.parse(localStorage.getItem('luckyScoopSaved')||'[]')}catch(e){return []}}
+function renderSaved(){const a=getSaved(),el=document.getElementById('saved');el.innerHTML='';if(!a.length){el.textContent='No saved calculations yet.';return}a.forEach(x=>{const d=document.createElement('div');d.className='saved-item';const s=document.createElement('span');s.textContent=x.product+' — '+money(x.sp)+' selling price';const p=document.createElement('b');p.textContent=money(x.profit)+' profit';d.append(s,p);el.append(d)})}
+function saveCalculation(){if(!last)calculate();if(!last)return;const a=getSaved();a.push({...last,date:new Date().toISOString()});localStorage.setItem('luckyScoopSaved',JSON.stringify(a));renderSaved()}
+function exportCSV(){const a=getSaved();if(!a.length){alert('Save at least one calculation first.');return}const rows=[['Product','Fixed cost','Selling price','Referral fee','Profit','Net margin %'],...a.map(x=>[x.product,x.fixed.toFixed(2),x.sp.toFixed(2),x.ref.toFixed(2),x.profit.toFixed(2),x.margin.toFixed(2)])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv'}),url=URL.createObjectURL(blob),aTag=document.createElement('a');aTag.href=url;aTag.download='lucky-scoop-calculations.csv';aTag.click();URL.revokeObjectURL(url)}
+function clearSaved(){if(confirm('Clear all saved calculations from this browser?')){localStorage.removeItem('luckyScoopSaved');renderSaved()}}
+function resetForm(){ids.forEach(id=>document.getElementById(id).value=({purchase:50,inbound:5,packaging:10,fixed:0,referral:0,other:0,margin:30,product:''})[id]);calculate()}
+ids.forEach(id=>document.getElementById(id).addEventListener('input',calculate));calculate();renderSaved();
+</script>
+</body></html>
